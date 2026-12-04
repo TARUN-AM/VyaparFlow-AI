@@ -23,13 +23,13 @@ def seed() -> None:
             db.flush()
 
         product_specs = [
-            ("Sona Masoori Rice", ["rice", "akki", "chawal"], "kg", 16000, Decimal("5"), Decimal("5"), [("OPENING-001", Decimal("50"), 90)]),
-            ("Sunflower Oil Brand A", ["oil", "enne", "tel"], "L", 115000, Decimal("5"), Decimal("8"), [("OPENING-001", Decimal("3"), 60)]),
+            ("Sona Masoori Rice", ["rice", "akki", "chawal", "ಅಕ್ಕಿ", "चावल"], "kg", 16000, Decimal("5"), Decimal("5"), [("OPENING-001", Decimal("50"), 90)]),
+            ("Sunflower Oil Brand A", ["oil", "enne", "tel", "ಎಣ್ಣೆ", "तेल"], "L", 115000, Decimal("5"), Decimal("8"), [("OPENING-001", Decimal("3"), 60)]),
             ("Sunflower Oil Brand B", ["oil brand b"], "L", 116500, Decimal("5"), Decimal("5"), [("OPENING-001", Decimal("6"), 60)]),
-            ("Sugar", ["sugar", "cheeni"], "kg", 4500, Decimal("5"), Decimal("10"), [("OPENING-001", Decimal("20"), 45)]),
-            ("Toor Dal", ["dal", "toor dal"], "kg", 12000, Decimal("5"), Decimal("15"), [("OPENING-001", Decimal("12"), 60)]),
-            ("Milk packets", ["milk", "doodh", "haalu"], "pack", 3000, Decimal("5"), Decimal("20"), [("MILK-EXP-02", Decimal("10"), 2), ("MILK-EXP-10", Decimal("12"), 10)]),
-            ("Biscuits", ["biscuit", "biscuits"], "pack", 1000, Decimal("5"), Decimal("10"), [("BISCUIT-EXP-03", Decimal("18"), 3)]),
+            ("Sugar", ["sugar", "cheeni", "शक्कर", "चीनी", "ಸಕ್ಕರೆ"], "kg", 4500, Decimal("5"), Decimal("10"), [("OPENING-001", Decimal("20"), 45)]),
+            ("Toor Dal", ["dal", "toor dal", "ತೊಗರಿ ಬೇಳೆ", "अरहर दाल", "तूर दाल"], "kg", 12000, Decimal("5"), Decimal("15"), [("OPENING-001", Decimal("12"), 60)]),
+            ("Milk packets", ["milk", "doodh", "haalu", "ಹಾಲು", "दूध"], "pack", 3000, Decimal("5"), Decimal("20"), [("MILK-EXP-02", Decimal("10"), 2), ("MILK-EXP-10", Decimal("12"), 10)]),
+            ("Biscuits", ["biscuit", "biscuits", "ಬಿಸ್ಕಟ್", "बिस्कुट"], "pack", 1000, Decimal("5"), Decimal("10"), [("BISCUIT-EXP-03", Decimal("18"), 3)]),
         ]
         products: dict[str, Product] = {}
         for name, aliases, unit, price, gst, minimum, batches in product_specs:
@@ -38,6 +38,8 @@ def seed() -> None:
                 product = Product(store_id=store.id, category_id=category.id, name=name, aliases=aliases, unit=unit, price_paise=price, gst_percent=gst, min_stock=minimum)
                 db.add(product)
                 db.flush()
+            elif product.aliases != aliases:
+                product.aliases = aliases
             products[name] = product
             for batch_no, qty, expiry_days in batches:
                 if db.scalar(select(InventoryBatch).where(InventoryBatch.product_id == product.id, InventoryBatch.batch_no == batch_no)) is None:

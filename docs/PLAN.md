@@ -37,3 +37,23 @@ The foundation scaffold is implemented. Backend tests pass, the migration render
 ## Phase 2 status
 
 Implemented inventory services, `stock_movements`, API routes, the authenticated real-data dashboard, and product inventory management. Verification completed: 15 backend tests pass, Alembic renders both revisions offline, frontend lint/build pass, and production dependency audit reports zero vulnerabilities. Docker Desktop is unavailable, so live PostgreSQL migration/seed and Compose startup remain unverified.
+
+## Phase 3 status
+
+Implemented structured-output provider adapters with validated retries, a deterministic multilingual fallback, order extraction, tenant-scoped catalogue matching, stock checks, persisted agent steps, and authenticated SSE. Verification: parser, matching, provider failure, and persisted-workflow tests pass. Hosted-provider calls need developer-supplied keys and were not made during local verification.
+
+## Phase 4 status
+
+Implemented partial and same-category alternative recovery choices, paise-based quote calculations with per-line GST rounding, quotation PDFs, editable owner approvals, FEFO transaction execution, idempotent retries, stale-stock failure records, orders, and audit logs. Purchase-order approvals persist drafts without contacting suppliers. Verification includes successful execution, duplicate retry, changed-stock rollback, quote math, and purchase-order approval tests.
+
+## Phase 5 status
+
+Implemented a 60-second APScheduler watcher and a run-now endpoint, current-data low-stock/expiry scans, deduplicated supplier-based purchase-order drafts, 30-day moving-average/trend forecasts, recorded-sales finance summaries with supplier-price COGS estimates, and run/audit/supplier/order views. No supplier delivery is attempted. Forecasts need actual sales history to be informative.
+
+## Phase 6 status
+
+Implemented the public responsive landing page with reduced-motion-aware CSS motion, labelled demo data, capability and safety sections, plus `/app` dashboard aliases and authenticated workflow screens.
+
+## Phase 7 status
+
+Updated README, plan, architecture decisions and demo instructions. Added an owner-only isolated safety simulation that exercises duplicate-approval idempotency and stale-stock rejection without touching store records. Verification completed locally: 31 backend tests pass, frontend lint and production build pass, and all five Alembic revisions render offline. Docker Desktop was unavailable, so live PostgreSQL migration/seed, Compose startup and real row-lock concurrency remain unverified. Hosted provider requests were not made.

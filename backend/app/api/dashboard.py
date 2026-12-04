@@ -4,10 +4,10 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
-from app.core.config import settings
 from app.db.session import get_db
 from app.models import Product, Sale, Store, User
 from app.services.inventory import expiring_batches, inventory_snapshot
+from app.llm.client import llm_status
 
 router = APIRouter(tags=["dashboard"])
 
@@ -69,6 +69,6 @@ def dashboard(db: Session = Depends(get_db), user: User = Depends(get_current_us
         "weekly_sales": [{"date": day.isoformat(), "total_paise": total} for day, total in daily_totals.items()],
         "attention": attention[:10],
         "recent_sales": recent_sales,
-        "llm_provider": settings.llm_provider,
-        "llm_status": "Offline parser (no LLM key)" if settings.llm_provider == "offline" else f"LLM provider: {settings.llm_provider}",
+        "llm_provider": llm_status()["provider"],
+        "llm_status": llm_status()["label"],
     }

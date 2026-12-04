@@ -32,3 +32,12 @@
 - Inventory reads are store-scoped; direct stock mutations require a later owner-approved workflow. Product setup/edit is owner-only.
 - Keep business calculations in pure Python services so they can be tested without an LLM.
 - See `docs/DECISIONS.md` for the current decision log and `docs/PLAN.md` for delivery phases.
+
+## Delivery status
+- Phases 1–7 are implemented; see `docs/PLAN.md` for the phase summary and verification limits.
+- Run database migrations before seed: `cd backend; alembic upgrade head; python -m app.seed`.
+- Public landing page is `/`; authenticated dashboard is `/app`; feature screens have short and `/app/...` paths.
+- Phase 4 checks: quotation money uses integer paise, owner approval is required, stock revalidation and row locking occur inside order execution, retries are idempotent, and all committed changes are audited.
+- Phase 5: scheduled watcher runs once per process every 60 seconds and can be triggered at `/api/v1/watcher/run-now`; supplier delivery is not integrated.
+- Safety simulation at `/settings` uses a temporary isolated SQLite database and never changes demo store data.
+- Migrations render offline; run tests, lint and build as listed above. Docker-backed PostgreSQL and live concurrency verification require Docker Desktop.
