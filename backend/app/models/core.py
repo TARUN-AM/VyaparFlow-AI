@@ -1,7 +1,7 @@
 import enum
 from datetime import date, datetime, timezone
 from decimal import Decimal
-from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, Enum, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, Enum, ForeignKey, Integer, JSON, Numeric, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
@@ -43,12 +43,12 @@ class Product(Base):
     store_id: Mapped[int] = mapped_column(ForeignKey("stores.id", ondelete="CASCADE"), nullable=False, index=True)
     category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id", ondelete="SET NULL"))
     name: Mapped[str] = mapped_column(String(180), nullable=False)
-    aliases: Mapped[list[str]] = mapped_column(ARRAY(String), nullable=False, default=list)
+    aliases: Mapped[list[str]] = mapped_column(ARRAY(String).with_variant(JSON, "sqlite"), nullable=False, default=list)
     unit: Mapped[str] = mapped_column(String(32), nullable=False)
     price_paise: Mapped[int] = mapped_column(Integer, nullable=False)
     gst_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False, default=Decimal("0"))
     min_stock: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False, default=Decimal("0"))
-    __table_args__ = (CheckConstraint("price_paise >= 0", name="ck_product_price_nonnegative"), CheckConstraint("gst_percent >= 0", name="ck_product_gst_nonnegative"), CheckConstraint("min_stock >= 0", name="ck_product_min_stock_nonnegative"))
+    __table_args__ = (CheckConstraint("price_paise >= 0", name="ck_product_price_nonnegative"), CheckConstraint("gst_percent >= 0", name="ck_product_gst_nonnegative"), CheckConstraint("min_stock >= 0", name="ck_product_min_stock_nonnegative"), UniqueConstraint("store_id", "name", name="uq_product_store_name"))
 
 class InventoryBatch(Base):
     __tablename__ = "inventory_batches"
@@ -59,6 +59,17 @@ class InventoryBatch(Base):
     purchase_date: Mapped[date] = mapped_column(Date, nullable=False)
     expiry_date: Mapped[date | None] = mapped_column(Date)
     __table_args__ = (CheckConstraint("qty >= 0", name="ck_inventory_batch_qty_nonnegative"), UniqueConstraint("product_id", "batch_no", name="uq_batch_product_number"))
+
+class StockMovement(Base):
+    __tablename__ = "stock_movements"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True)
+    delta: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
+    reason: Mapped[str] = mapped_column(String(160), nullable=False)
+    ref_type: Mapped[str | None] = mapped_column(String(40))
+    ref_id: Mapped[str | None] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False, index=True)
+    __table_args__ = (CheckConstraint("delta != 0", name="ck_stock_movement_nonzero"),)
 
 class Customer(Base):
     __tablename__ = "customers"

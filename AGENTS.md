@@ -9,6 +9,7 @@
 
 ## Layout
 - `backend/app`: FastAPI application, configuration, database, models, API, and services.
+- `backend/app/services`: deterministic business logic, including inventory/FEFO calculations.
 - `backend/alembic`: versioned database migrations.
 - `frontend`: Next.js App Router application.
 - `docs`: plan, architecture decisions, and later demo documentation.
@@ -28,5 +29,6 @@
 - Money uses integer paise. Stock quantities use fixed precision decimals.
 - The orchestrator is deterministic Python state machine code. LLM providers implement a narrow structured-output interface and never access persistence directly.
 - API routes are versioned below `/api/v1`; authentication and role checks belong at the API boundary.
+- Inventory reads are store-scoped; direct stock mutations require a later owner-approved workflow. Product setup/edit is owner-only.
 - Keep business calculations in pure Python services so they can be tested without an LLM.
 - See `docs/DECISIONS.md` for the current decision log and `docs/PLAN.md` for delivery phases.

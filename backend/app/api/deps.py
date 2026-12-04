@@ -19,3 +19,8 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     if user is None or not user.is_active:
         raise unauthorized
     return user
+
+def require_owner(user: User = Depends(get_current_user)) -> User:
+    if user.role.value != "OWNER":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Owner role required")
+    return user

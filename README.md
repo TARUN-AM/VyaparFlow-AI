@@ -20,7 +20,7 @@ Agentic operations copilot for Indian kirana stores. **Understand. Validate. Sug
 
 4. Open the frontend at http://localhost:3000 and API docs at http://localhost:8000/docs.
 
-The seeded owner account is `owner@vyaparflow.local` with password `ChangeMe123!` for local development only. The staff account is `staff@vyaparflow.local` with password `ChangeMe123!`. Change these credentials before using a non-local environment.
+The dashboard and inventory pages use the authenticated API. The seeded owner account is `owner@vyaparflow.local` with password `ChangeMe123!` for local development only. The staff account is `staff@vyaparflow.local` with password `ChangeMe123!`. Change these credentials before using a non-local environment.
 
 ## Local development
 
@@ -28,6 +28,6 @@ Start PostgreSQL with `docker compose up db`, then run the backend and frontend 
 
 ## Configuration and security
 
-All secrets come from environment variables. The default LLM provider is `offline` until an explicit provider and key are configured. The offline parser is a deterministic local mode and must be visibly identified in the UI. The current dashboard shell is not a production workflow and must not be mistaken for live transactional functionality.
+All secrets come from environment variables. The default LLM provider is `offline` until an explicit provider and key are configured. The offline parser is a deterministic local mode and must be visibly identified in the UI. Dashboard and inventory pages show persisted API data; the assistant order workflow, approval execution, and stock adjustment remain future phases.
 
 See [docs/PLAN.md](docs/PLAN.md), [docs/DECISIONS.md](docs/DECISIONS.md), and [AGENTS.md](AGENTS.md).

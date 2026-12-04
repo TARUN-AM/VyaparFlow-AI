@@ -19,3 +19,11 @@ Finance and forecasting are deterministic services over database facts, optional
 ## 2026-12-04 — Initial authentication
 
 Use JWT bearer tokens and explicit OWNER/STAFF roles. Development seed credentials are documented as development-only and must be changed before deployment.
+
+## 2026-12-04 — Inventory availability and FEFO
+
+Expired batches do not count as sellable availability. Deductions lock eligible batch rows and consume dated batches by earliest expiry first; batches without an expiry date are consumed after dated batches. Purchase date and batch ID break ties. Every deducted batch receives its own negative stock movement in the same transaction. Inventory value includes on-hand units at current retail price, while low-stock checks use only unexpired available quantity.
+
+## 2026-12-04 — Phase 2 authorization
+
+Inventory reads are store-scoped to the authenticated user. Only OWNER can create or edit products. The inventory API exposes no direct quantity adjustment endpoint; stock changes will be connected to approval-gated workflows in the approvals phase.
