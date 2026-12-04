@@ -1,0 +1,14 @@
+backend/.env
+frontend/.env.local
+frontend/node_modules/
+frontend/.npm-cache/
+frontend/.next/
+frontend/next-env.d.ts
+backend/.venv/
+backend/__pycache__/
+backend/**/__pycache__/
+backend/.pytest_cache/
+backend/pip-*/
+backend/pytest-cache-files-*/
+backend/*.egg-info/
+*.py[cod]
