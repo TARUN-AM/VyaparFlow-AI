@@ -56,4 +56,9 @@ Implemented the public responsive landing page with reduced-motion-aware CSS mot
 
 ## Phase 7 status
 
-Updated README, plan, architecture decisions and demo instructions. Added an owner-only isolated safety simulation that exercises duplicate-approval idempotency and stale-stock rejection without touching store records. Verification completed locally: 31 backend tests pass, frontend lint and production build pass, and all five Alembic revisions render offline. Docker Desktop was unavailable, so live PostgreSQL migration/seed, Compose startup and real row-lock concurrency remain unverified. Hosted provider requests were not made.
+Updated README, plan, architecture decisions and demo instructions. Added an owner-only isolated safety simulation that exercises duplicate-approval idempotency and stale-stock rejection without touching store records. Verification completed locally: 31 backend tests pass, frontend lint and production build pass, and all five Alembic revisions render offline. Docker Desktop was unavailable during the initial implementation pass. On 2026-12-05, the Compose stack was started against PostgreSQL 16, all migrations applied, the idempotent demo seed completed, `/health` returned healthy, seeded owner login/dashboard returned 7 products, and the frontend returned HTTP 200 on host port 3001. Real concurrent approvals and hosted provider requests remain unverified.
+
+
+## Docker startup follow-up (2026-12-05)
+
+The first live migration exposed a duplicate `user_role` enum creation in revision 0001; the migration was corrected and all revisions then applied successfully to PostgreSQL 16. The first FastAPI runtime request exposed an incompatibility between FastAPI telemetry and OpenTelemetry API 1.46; `opentelemetry-api>=1.44,<1.46` is now constrained. The Compose frontend host port is 3001 because another Docker container owns host port 3000. Frontend/backend Docker ignore files keep local dependencies and build output out of their contexts.

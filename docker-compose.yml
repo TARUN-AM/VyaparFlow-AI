@@ -21,7 +21,7 @@ services:
       - ./backend/.env
     environment:
       DATABASE_URL: postgresql+psycopg://vyaparflow:${POSTGRES_PASSWORD:-vyaparflow_dev}@db:5432/vyaparflow
-      CORS_ORIGINS: http://localhost:3000
+      CORS_ORIGINS: http://localhost:3001
     ports:
       - "8000:8000"
     depends_on:
@@ -33,7 +33,7 @@ services:
     environment:
       NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
     ports:
-      - "3000:3000"
+      - "3001:3000"
     depends_on:
       - backend
 

@@ -43,3 +43,8 @@ Recovery choices use deterministic stock facts: partial fulfilment and available
 ## 2026-12-04 — Safety simulation isolation
 
 The Settings torture test creates a temporary SQLite schema and synthetic owner/products/batches. It demonstrates a repeated approval returning one order and a stock change causing a no-order failure. It does not mutate or concurrently load the live store database; PostgreSQL concurrency remains an environment-level verification item.
+
+
+## 2026-12-05 ? Local Docker port and telemetry compatibility
+
+Keep the existing unrelated service bound to host port 3000 untouched and expose VyaparFlow frontend at host port 3001. Constrain OpenTelemetry API below 1.46 because FastAPI 0.165 calls the prior positional logger signature; otherwise each ASGI request raises a TypeError. Add Docker ignore rules so host `node_modules` and `.next` artifacts are excluded from the build context.

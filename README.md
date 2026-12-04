@@ -1,4 +1,4 @@
-﻿# VyaparFlow AI
+# VyaparFlow AI
 
 Agentic operations copilot for Indian kirana stores. **Understand. Validate. Suggest. Complete.** The language model extracts order text; deterministic services match products, price proposals, check inventory and execute only after owner approval.
 
@@ -18,7 +18,7 @@ Agentic operations copilot for Indian kirana stores. **Understand. Validate. Sug
    docker compose exec backend python -m app.seed
    ```
 
-4. Open http://localhost:3000 (public landing page), http://localhost:3000/app (dashboard), and http://localhost:8000/docs (API documentation).
+4. Open http://localhost:3001 (public landing page), http://localhost:3001/app (dashboard), and http://localhost:8000/docs (API documentation).
 
 The seeded owner is `owner@vyaparflow.local`; staff is `staff@vyaparflow.local`; both use `ChangeMe123!` for local development only. Change these credentials before use outside a local demo.
 
