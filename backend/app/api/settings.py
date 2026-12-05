@@ -65,7 +65,8 @@ def update_store_settings(payload: StoreUpdate, user: User = Depends(require_own
 @router.get("/settings/whatsapp")
 def get_whatsapp_settings(user: User = Depends(require_owner), db: Session = Depends(get_db)):
     store = db.get(Store, user.store_id)
-    webhook_url = f"{settings.public_base_url.rstrip('/')}/api/v1/webhooks/whatsapp" if settings.public_base_url else None
+    webhook_base_url = settings.whatsapp_webhook_base_url or settings.public_base_url
+    webhook_url = f"{webhook_base_url.rstrip('/')}/api/v1/webhooks/whatsapp" if webhook_base_url else None
     return {
         "configured": whatsapp_ready(store),
         "phone_number_id": store.whatsapp_phone_number_id,

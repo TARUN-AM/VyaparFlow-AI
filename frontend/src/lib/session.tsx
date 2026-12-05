@@ -2,7 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1';
+const API_ROOT = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1').replace(/\/$/, '');
+const API_URL = API_ROOT.endsWith('/api/v1') ? API_ROOT : `${API_ROOT}/api/v1`;
 type User = { id: number; email: string; full_name: string; role: 'OWNER' | 'STAFF'; store_id: number; store_name: string; store_slug: string | null };
 type SessionValue = { token: string | null; user: User | null; ready: boolean; login: (email: string, password: string) => Promise<void>; logout: () => void };
 const SessionContext = createContext<SessionValue | null>(null);

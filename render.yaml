@@ -1,0 +1,53 @@
+databases:
+  - name: vyaparflow-ai-db-tarun-am
+    databaseName: vyaparflow
+    user: vyaparflow
+    plan: free
+    region: singapore
+
+services:
+  - type: web
+    name: vyaparflow-ai-api-tarun-am
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: PORT
+        value: "8000"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: vyaparflow-ai-db-tarun-am
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DEMO_OWNER_PASSWORD
+        sync: false
+      - key: DEMO_STAFF_PASSWORD
+        sync: false
+      - key: LLM_PROVIDER
+        value: offline
+      - key: CORS_ORIGINS
+        value: https://vyaparflow-ai-web-tarun-am.onrender.com
+      - key: PUBLIC_BASE_URL
+        value: https://vyaparflow-ai-web-tarun-am.onrender.com
+      - key: WHATSAPP_WEBHOOK_BASE_URL
+        value: https://vyaparflow-ai-api-tarun-am.onrender.com
+
+  - type: web
+    name: vyaparflow-ai-web-tarun-am
+    runtime: docker
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: ./frontend
+    plan: free
+    region: singapore
+    healthCheckPath: /
+    envVars:
+      - key: PORT
+        value: "3000"
+      - key: NEXT_PUBLIC_API_URL
+        value: https://vyaparflow-ai-api-tarun-am.onrender.com

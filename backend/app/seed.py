@@ -1,5 +1,6 @@
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
+import os
 from sqlalchemy import select
 from app.core.security import hash_password
 from app.db.session import SessionLocal
@@ -15,9 +16,13 @@ def seed() -> None:
             db.flush()
         elif not store.slug:
             store.slug = "vyaparflow-demo"
-        for email, name, role in (("owner@vyaparflow.local", "Demo Owner", UserRole.OWNER), ("staff@vyaparflow.local", "Demo Staff", UserRole.STAFF)):
+        demo_users = (
+            ("owner@vyaparflow.local", "Demo Owner", UserRole.OWNER, os.getenv("DEMO_OWNER_PASSWORD", "ChangeMe123!")),
+            ("staff@vyaparflow.local", "Demo Staff", UserRole.STAFF, os.getenv("DEMO_STAFF_PASSWORD", "ChangeMe123!")),
+        )
+        for email, name, role, password in demo_users:
             if db.scalar(select(User).where(User.email == email)) is None:
-                db.add(User(store_id=store.id, email=email, full_name=name, password_hash=hash_password("ChangeMe123!"), role=role))
+                db.add(User(store_id=store.id, email=email, full_name=name, password_hash=hash_password(password), role=role))
         category = db.scalar(select(Category).where(Category.store_id == store.id, Category.name == "Groceries"))
         if category is None:
             category = Category(store_id=store.id, name="Groceries")

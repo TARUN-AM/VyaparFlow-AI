@@ -7,6 +7,18 @@ Agentic operations copilot for Indian kirana stores. **Understand. Validate. Sug
 - Docker Desktop with Compose
 - Python 3.11+ and Node.js 20+ for running services outside Docker
 
+## Deploy to Render
+
+The repository includes a Render Blueprint at [`render.yaml`](render.yaml). It provisions the Next.js web service, FastAPI API service, and PostgreSQL database, then wires the public API and CORS URLs between them.
+
+1. Sign in to Render and choose **New → Blueprint**.
+2. Connect the GitHub repository `TARUN-AM/VyaparFlow-AI`, select `main`, and continue. Render reads `render.yaml` and shows the services before creating them.
+3. Choose the Free plans for the two web services and database if this is a temporary judge demo. At the secret prompts, enter strong, unique values for `DEMO_OWNER_PASSWORD` and `DEMO_STAFF_PASSWORD`. Render generates `JWT_SECRET` automatically.
+4. Apply the Blueprint and wait for both web services to report healthy. The backend runs Alembic migrations and seeds the demo store on startup.
+5. Open the `vyaparflow-web` service's public URL. Sign in as `owner@vyaparflow.local` with the owner password you supplied, then open `/demo` for the judge workflow guide. The public customer shop is at `/shop/vyaparflow-demo`.
+
+Free services can sleep when idle, and free Render Postgres databases expire after 30 days; this setup suits a short demo, not durable production data. Upgrade the database and web services before using it for a live business. See Render's [free instance limitations](https://render.com/docs/free).
+
 ## Architecture
 
 VyaparFlow is a browser-based application with a Next.js frontend, a FastAPI backend, and PostgreSQL as the system of record. The frontend calls the versioned REST API at `/api/v1`; assistant runs also stream their saved progress to the browser using Server-Sent Events (SSE).
@@ -54,16 +66,9 @@ flowchart LR
 
 1. Copy `backend/.env.example` to `backend/.env` and set a unique `JWT_SECRET` with at least 32 characters. Configure `LLM_PROVIDER` and its backend API key if you want hosted extraction; without a key the product uses the visibly labelled offline parser.
 2. Run `docker compose up --build`.
-3. In another terminal, run the migrations and seed:
+3. Wait for the backend to apply migrations and seed the demo data, then open http://localhost:3001 (public landing page), http://localhost:3001/shop/vyaparflow-demo (customer shop), http://localhost:3001/app (owner dashboard), and http://localhost:8000/docs (API documentation).
 
-   ```powershell
-   docker compose exec backend alembic upgrade head
-   docker compose exec backend python -m app.seed
-   ```
-
-4. Open http://localhost:3001 (public landing page), http://localhost:3001/shop/vyaparflow-demo (customer shop), http://localhost:3001/app (owner dashboard), and http://localhost:8000/docs (API documentation).
-
-The seeded owner is `owner@vyaparflow.local`; staff is `staff@vyaparflow.local`; both use `ChangeMe123!` for local development only. Change these credentials before use outside a local demo.
+The seeded owner is `owner@vyaparflow.local`; staff is `staff@vyaparflow.local`; both use `ChangeMe123!` for local development only. The Render Blueprint asks you to set unique passwords for the deployed demo accounts. Never use the local development password on a public deployment.
 
 For a clean shop with your own details, open http://localhost:3001/register and create an owner account (password must be at least 12 characters). The new store starts with an empty catalogue and receives its own customer shop link under Settings. The seeded accounts continue to use the demo store.
 
