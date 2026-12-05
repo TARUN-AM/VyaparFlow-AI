@@ -7,6 +7,28 @@ Agentic operations copilot for Indian kirana stores. **Understand. Validate. Sug
 - Docker Desktop with Compose
 - Python 3.11+ and Node.js 20+ for running services outside Docker
 
+## Demo links
+
+### Deployed demo
+
+- [Judge workflow guide](https://vyaparflow-ai-web-tarun-am.onrender.com/demo)
+- [Customer shop](https://vyaparflow-ai-web-tarun-am.onrender.com/shop/vyaparflow-demo)
+- [Owner dashboard](https://vyaparflow-ai-web-tarun-am.onrender.com/app)
+- [Main landing page](https://vyaparflow-ai-web-tarun-am.onrender.com/)
+
+The owner dashboard requires the owner account and password configured in Render. The customer shop is public. Render's free services may sleep while idle, so the first request can take longer to load.
+
+### Local demo
+
+After starting the Docker Compose stack, open these links on the computer running the project:
+
+- [Judge workflow guide](http://localhost:3001/demo)
+- [Customer shop](http://localhost:3001/shop/vyaparflow-demo)
+- [Owner dashboard](http://localhost:3001/app)
+- [Main landing page](http://localhost:3001/)
+
+Localhost links work only on that computer; use the deployed links above when sharing the demo with judges on other devices.
+
 ## Deploy to Render
 
 The repository includes a Render Blueprint at [`render.yaml`](render.yaml). It provisions the Next.js web service, FastAPI API service, and PostgreSQL database, then wires the public API and CORS URLs between them.
@@ -15,7 +37,7 @@ The repository includes a Render Blueprint at [`render.yaml`](render.yaml). It p
 2. Connect the GitHub repository `TARUN-AM/VyaparFlow-AI`, select `main`, and continue. Render reads `render.yaml` and shows the services before creating them.
 3. Choose the Free plans for the two web services and database if this is a temporary judge demo. At the secret prompts, enter strong, unique values for `DEMO_OWNER_PASSWORD` and `DEMO_STAFF_PASSWORD`. Render generates `JWT_SECRET` automatically.
 4. Apply the Blueprint and wait for both web services to report healthy. The backend runs Alembic migrations and seeds the demo store on startup.
-5. Open the `vyaparflow-web` service's public URL. Sign in as `owner@vyaparflow.local` with the owner password you supplied, then open `/demo` for the judge workflow guide. The public customer shop is at `/shop/vyaparflow-demo`.
+5. Open the `vyaparflow-ai-web-tarun-am` service's public URL. The judge guide, public customer shop, and owner dashboard links are listed in **Demo links** above.
 
 Free services can sleep when idle, and free Render Postgres databases expire after 30 days; this setup suits a short demo, not durable production data. Upgrade the database and web services before using it for a live business. See Render's [free instance limitations](https://render.com/docs/free).
 
