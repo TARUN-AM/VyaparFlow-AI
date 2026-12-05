@@ -9,6 +9,9 @@ from app.api.approvals import router as approvals_router
 from app.api.intelligence import router as intelligence_router
 from app.api.settings import router as settings_router
 from app.api.operations import router as operations_router
+from app.api.public_shop import router as public_shop_router
+from app.api.whatsapp import router as whatsapp_router
+from app.api.demo import router as demo_router
 from app.core.config import settings
 
 from app.scheduler import start_scheduler, stop_scheduler
@@ -36,3 +39,6 @@ app.include_router(approvals_router, prefix="/api/v1")
 app.include_router(intelligence_router, prefix="/api/v1")
 app.include_router(settings_router, prefix="/api/v1")
 app.include_router(operations_router, prefix="/api/v1")
+app.include_router(public_shop_router, prefix="/api/v1")
+app.include_router(whatsapp_router, prefix="/api/v1")
+app.include_router(demo_router, prefix="/api/v1")

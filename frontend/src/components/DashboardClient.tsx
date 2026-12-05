@@ -20,10 +20,12 @@ const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR
 const formatMoney = (paise: number) => money.format(paise / 100);
 
 export function DashboardClient() {
-  const { token, ready } = useSession();
+  const { token, ready, user } = useSession();
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [demoNotice, setDemoNotice] = useState('');
+  const [resettingDemo, setResettingDemo] = useState(false);
   const load = useCallback(async () => {
     if (!token) return;
     setLoading(true);
@@ -35,6 +37,35 @@ export function DashboardClient() {
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not load dashboard data'); }
     finally { setLoading(false); }
   }, [token]);
+
+  const copyCustomerLink = useCallback(async () => {
+    if (!user?.store_slug) return;
+    const link = `${window.location.origin}/shop/${user.store_slug}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      setDemoNotice('Customer shop link copied. Open it in a private window for the customer view.');
+    } catch {
+      setDemoNotice(`Customer shop link: ${link}`);
+    }
+  }, [user?.store_slug]);
+
+  const resetDemo = useCallback(async () => {
+    if (!token || !window.confirm('Restore the judge demo? This clears demo orders, approvals, sales, custom products, and inventory, then reloads the sample catalog and stock. Your owner account and sign-in stay unchanged.')) return;
+    setResettingDemo(true);
+    setDemoNotice('');
+    setError('');
+    try {
+      const response = await fetch(`${API_URL}/demo/reset`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.detail ?? 'Could not reset demo data');
+      setDemoNotice(body.message ?? 'Demo data restored.');
+      await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not reset demo data');
+    } finally {
+      setResettingDemo(false);
+    }
+  }, [token, load]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void load(); }, 0);
@@ -53,6 +84,7 @@ export function DashboardClient() {
   return <main className="min-h-screen bg-canvas px-4 py-5 text-[#17211c] sm:px-8"><div className="mx-auto max-w-content">
     <AppHeader/>
     <section className="mt-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div><p className="text-sm text-gray-500">{new Intl.DateTimeFormat('en-IN', { dateStyle: 'full' }).format(new Date())}</p><h1 className="mt-2 text-3xl font-medium tracking-[-0.04em] sm:text-4xl">Store dashboard</h1><p className="mt-2 text-gray-600">Current sales, inventory, and attention items from your store.</p></div><div className="flex gap-2"><button onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-3 text-sm transition-colors hover:bg-gray-50 disabled:opacity-50"><RefreshCw size={15} className={loading ? 'animate-spin' : ''}/> Refresh</button><Link href="/inventory" className="inline-flex items-center gap-2 rounded-full bg-forest px-5 py-3 text-sm text-white transition-colors hover:bg-gray-800">Open inventory <ArrowRight size={15}/></Link></div></section>
+    {user?.store_slug === 'vyaparflow-demo' && <section className="mt-5 rounded-2xl border border-[#f2d6b9] bg-[#fff8f0] p-5 sm:flex sm:items-center sm:justify-between sm:gap-5"><div><div className="flex items-center gap-2"><span className="rounded-full bg-[#ffe8cf] px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[#8c4b0b]">Judge demo mode</span><span className="text-xs text-[#8c4b0b]">Sample products and stock</span></div><h2 className="mt-3 text-lg font-medium">Ready to present VyaparFlow?</h2><p className="mt-1 max-w-2xl text-sm leading-6 text-gray-600">Open the customer shop in a private window, place a sample order, then review and approve it here. Restore the sample scenario before the next walkthrough.</p>{demoNotice && <p role="status" className="mt-3 break-all text-sm font-medium text-green-800">{demoNotice}</p>}</div><div className="mt-4 flex shrink-0 flex-wrap gap-2 sm:mt-0"><Link href={`/shop/${user.store_slug}`} target="_blank" className="rounded-full bg-forest px-4 py-3 text-sm font-medium text-white">Open customer shop</Link><button onClick={() => void copyCustomerLink()} className="rounded-full border border-gray-300 bg-white px-4 py-3 text-sm font-medium">Copy customer link</button><button onClick={() => void resetDemo()} disabled={resettingDemo} className="rounded-full border border-[#d7a16d] bg-white px-4 py-3 text-sm font-medium text-[#75400f] disabled:opacity-50">{resettingDemo ? 'Restoring…' : 'Restore demo data'}</button></div></section>}
     {data && <p className="mt-4 inline-flex rounded-full bg-[#fff1e2] px-3 py-1.5 text-xs font-medium text-[#8c4b0b]">{data.llm_status}</p>}
     {error && <div role="alert" className="mt-5 flex items-start justify-between gap-4 rounded-2xl border border-red-100 bg-white p-4 text-sm text-red-700"><span>{error}</span><button onClick={() => void load()} className="font-medium underline">Retry</button></div>}
     {loading && !data ? <div className="mt-6"><LoadingScreen label="Loading live store dataâ€¦"/></div> : data && <>

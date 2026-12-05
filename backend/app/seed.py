@@ -10,9 +10,11 @@ def seed() -> None:
     with SessionLocal.begin() as db:
         store = db.scalar(select(Store).where(Store.name == "VyaparFlow Demo Store"))
         if store is None:
-            store = Store(name="VyaparFlow Demo Store")
+            store = Store(name="VyaparFlow Demo Store", slug="vyaparflow-demo")
             db.add(store)
             db.flush()
+        elif not store.slug:
+            store.slug = "vyaparflow-demo"
         for email, name, role in (("owner@vyaparflow.local", "Demo Owner", UserRole.OWNER), ("staff@vyaparflow.local", "Demo Staff", UserRole.STAFF)):
             if db.scalar(select(User).where(User.email == email)) is None:
                 db.add(User(store_id=store.id, email=email, full_name=name, password_hash=hash_password("ChangeMe123!"), role=role))

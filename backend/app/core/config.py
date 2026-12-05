@@ -18,6 +18,11 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     anthropic_model: str = "claude-sonnet-4-5"
     llm_timeout_seconds: float = 20.0
+    whatsapp_access_token: str = ""
+    whatsapp_app_secret: str = ""
+    whatsapp_verify_token: str = ""
+    whatsapp_api_version: str = "v27.0"
+    public_base_url: str = ""
 
     @field_validator("jwt_secret")
     @classmethod

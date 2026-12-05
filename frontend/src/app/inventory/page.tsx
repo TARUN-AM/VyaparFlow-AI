@@ -24,6 +24,9 @@ export default function InventoryPage() {
   const [editor, setEditor] = useState<InventoryItem | null | false>(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const [stockEditor, setStockEditor] = useState(false);
+  const [stockSaving, setStockSaving] = useState(false);
+  const [stockError, setStockError] = useState('');
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -73,14 +76,31 @@ export default function InventoryPage() {
     finally { setSaving(false); }
   }
 
+  async function receiveStock(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!token) return;
+    setStockSaving(true); setStockError('');
+    const form = new FormData(event.currentTarget);
+    const expiry = String(form.get('expiry_date') ?? '');
+    const body = { product_id: Number(form.get('product_id')), batch_no: String(form.get('batch_no')).trim(), quantity: String(form.get('quantity')), purchase_date: String(form.get('purchase_date')), expiry_date: expiry || null };
+    try {
+      const response = await fetch(`${API_URL}/inventory/receipts`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail ?? 'Could not receive stock');
+      setStockEditor(false); await load();
+    } catch (reason) { setStockError(reason instanceof Error ? reason.message : 'Could not receive stock'); }
+    finally { setStockSaving(false); }
+  }
+
   if (!ready) return <main className="grid min-h-screen place-items-center bg-canvas text-sm text-gray-500">Restoring your session…</main>;
   if (!token) return <SignIn/>;
   const owner = user?.role === 'OWNER';
 
   return <main className="min-h-screen bg-canvas px-4 py-5 text-[#17211c] sm:px-8"><div className="mx-auto max-w-content">
     <AppHeader/>
-    <section className="mt-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div><Link href="/" className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-black"><ArrowLeft size={15}/> Dashboard</Link><h1 className="mt-3 text-3xl font-medium tracking-[-0.04em] sm:text-4xl">Inventory</h1><p className="mt-2 text-gray-600">Available stock excludes expired batches. Stock changes require an approved workflow.</p></div><div className="flex gap-2"><button onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-3 text-sm hover:bg-gray-50 disabled:opacity-50"><RefreshCw size={15}/> Refresh</button>{owner && <button onClick={() => { setSaveError(''); setEditor(null); }} className="inline-flex items-center gap-2 rounded-full bg-forest px-5 py-3 text-sm text-white hover:bg-gray-800"><PackagePlus size={16}/> Add product</button>}</div></section>
+    <section className="mt-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div><Link href="/" className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-black"><ArrowLeft size={15}/> Dashboard</Link><h1 className="mt-3 text-3xl font-medium tracking-[-0.04em] sm:text-4xl">Inventory</h1><p className="mt-2 text-gray-600">Enter products and received stock batches. Sales are deducted only after owner approval.</p></div><div className="flex flex-wrap gap-2"><button onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-3 text-sm hover:bg-gray-50 disabled:opacity-50"><RefreshCw size={15}/> Refresh</button>{owner && <><button onClick={() => { setSaveError(''); setEditor(null); }} className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-3 text-sm"><PackagePlus size={16}/> Add product</button><button onClick={() => { setStockError(''); setStockEditor(value => !value); }} className="inline-flex items-center gap-2 rounded-full bg-forest px-5 py-3 text-sm text-white hover:bg-gray-800">Receive stock</button></>}</div></section>
     {error && <div role="alert" className="mt-5 rounded-2xl border border-red-100 bg-white p-4 text-sm text-red-700">{error} <button onClick={() => void load()} className="ml-2 font-medium underline">Retry</button></div>}
+    {stockEditor && <section className="mt-5 rounded-2xl bg-white p-5 shadow-sm sm:p-6"><div className="flex items-center justify-between"><div><h2 className="text-lg font-medium">Receive a stock batch</h2><p className="mt-1 text-sm text-gray-500">Adds inventory with a batch number and optional expiry date.</p></div><button onClick={() => setStockEditor(false)} aria-label="Close stock receipt" className="rounded-full p-2 hover:bg-gray-100"><X size={18}/></button></div><form onSubmit={receiveStock} className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3"><label className="text-sm font-medium">Product<select name="product_id" required className="mt-2 w-full rounded-xl border bg-white px-3 py-2.5 font-normal"><option value="">Select product</option>{items.map(item => <option key={item.id} value={item.id}>{item.name} ({item.unit})</option>)}</select></label><label className="text-sm font-medium">Batch number<input name="batch_no" required maxLength={80} className="mt-2 w-full rounded-xl border px-3 py-2.5 font-normal"/></label><label className="text-sm font-medium">Quantity<input name="quantity" type="number" min="0.001" step="0.001" required className="mt-2 w-full rounded-xl border px-3 py-2.5 font-normal"/></label><label className="text-sm font-medium">Purchase date<input name="purchase_date" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} className="mt-2 w-full rounded-xl border px-3 py-2.5 font-normal"/></label><label className="text-sm font-medium">Expiry date (optional)<input name="expiry_date" type="date" className="mt-2 w-full rounded-xl border px-3 py-2.5 font-normal"/></label><div className="flex items-end"><button disabled={stockSaving || items.length === 0} className="rounded-full bg-forest px-5 py-3 text-sm text-white disabled:opacity-50">{stockSaving ? 'Receiving…' : 'Save stock batch'}</button></div></form>{stockError && <p role="alert" className="mt-4 text-sm text-red-700">{stockError}</p>}</section>}
     {editor !== false && <section className="mt-5 rounded-2xl bg-white p-5 shadow-sm sm:p-6"><div className="flex items-center justify-between"><div><h2 className="text-lg font-medium">{editor ? 'Edit product' : 'Add product'}</h2><p className="mt-1 text-sm text-gray-500">Product setup does not adjust stock.</p></div><button onClick={() => setEditor(false)} aria-label="Close product editor" className="rounded-full p-2 hover:bg-gray-100"><X size={18}/></button></div>
       <form onSubmit={saveProduct} className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[["name","Name",editor?.name ?? "","text"],["aliases","Aliases (comma separated)",editor?.aliases.join(', ') ?? "","text"],["unit","Unit",editor?.unit ?? "kg","text"],["price","Retail price (INR)",editor ? String(editor.price_paise / 100) : "","number"],["gst","GST (%)",editor?.gst_percent ?? "5","number"],["min_stock","Minimum stock",editor?.min_stock ?? "0","number"]].map(([name,label,value,type]) => <label key={name} className="text-sm font-medium">{label}<input name={name} type={type} step={type === 'number' ? '0.01' : undefined} min={type === 'number' ? '0' : undefined} required={name !== 'aliases'} defaultValue={value} className="mt-2 w-full rounded-xl border border-gray-200 px-3 py-2.5 font-normal outline-none focus:border-saffron"/></label>)}
         <div className="sm:col-span-2 xl:col-span-3">{saveError && <p role="alert" className="mb-3 text-sm text-red-700">{saveError}</p>}<button disabled={saving} className="rounded-full bg-forest px-5 py-3 text-sm text-white disabled:opacity-50">{saving ? 'Saving…' : 'Save product'}</button></div>

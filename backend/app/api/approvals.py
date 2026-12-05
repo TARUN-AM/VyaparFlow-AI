@@ -1,4 +1,4 @@
-﻿from io import BytesIO
+from io import BytesIO
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
@@ -8,8 +8,9 @@ from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 from app.api.deps import get_current_user, require_owner
 from app.db.session import get_db
-from app.models import ApprovalRequest, Quotation, User
+from app.models import ApprovalRequest, Order, Quotation, User
 from app.services.approvals import ApprovalError, create_order_approval, decide_approval, edit_approval
+from app.services.whatsapp import notify_whatsapp_decision
 
 router=APIRouter(tags=["approvals"])
 class QuoteItem(BaseModel):
@@ -32,7 +33,12 @@ def request_order_approval(payload:QuoteRequest,db:Session=Depends(get_db),user:
 @router.get("/approvals")
 def list_approvals(db:Session=Depends(get_db),user:User=Depends(get_current_user)):
     rows=db.scalars(select(ApprovalRequest).where(ApprovalRequest.store_id==user.store_id).order_by(ApprovalRequest.created_at.desc(),ApprovalRequest.id.desc())).all()
-    return [{"id":row.id,"type":row.type,"status":row.status,"execution_status":row.execution_status,"failure_reason":row.failure_reason,"payload":row.payload,"requested_by":row.requested_by,"decided_by":row.decided_by,"created_at":row.created_at.isoformat()} for row in rows]
+    result=[]
+    for row in rows:
+        order=db.scalar(select(Order).where(Order.approval_id==row.id))
+        quote=db.scalar(select(Quotation).where(Quotation.approval_id==row.id))
+        result.append({"id":row.id,"type":row.type,"status":row.status,"execution_status":row.execution_status,"failure_reason":row.failure_reason,"payload":row.payload,"requested_by":row.requested_by,"decided_by":row.decided_by,"created_at":row.created_at.isoformat(),"order_id":order.id if order else None,"quote_no":quote.quote_no if quote else None,"customer":{"name":row.payload.get("customer_name"),"phone":row.payload.get("customer_phone"),"source":row.payload.get("source")}})
+    return result
 
 @router.patch("/approvals/{approval_id}")
 def change_approval(approval_id:int,payload:QuoteRequest,db:Session=Depends(get_db),user:User=Depends(get_current_user)):
@@ -46,13 +52,23 @@ def change_approval(approval_id:int,payload:QuoteRequest,db:Session=Depends(get_
 
 @router.post("/approvals/{approval_id}/approve")
 def approve(approval_id:int,db:Session=Depends(get_db),user:User=Depends(require_owner)):
-    try: return decide_approval(db,approval_id,user,approve=True)
+    row=db.scalar(select(ApprovalRequest).where(ApprovalRequest.id==approval_id,ApprovalRequest.store_id==user.store_id))
+    was_pending=bool(row and row.status=="PENDING")
+    try:
+        result=decide_approval(db,approval_id,user,approve=True)
+        if was_pending and result.get("status")=="EXECUTED": notify_whatsapp_decision(approval_id,True,result.get("order_id"))
+        return result
     except ApprovalError as exc:
         db.rollback(); raise HTTPException(409,detail=str(exc)) from exc
 
 @router.post("/approvals/{approval_id}/reject")
 def reject(approval_id:int,db:Session=Depends(get_db),user:User=Depends(require_owner)):
-    try: return decide_approval(db,approval_id,user,approve=False)
+    row=db.scalar(select(ApprovalRequest).where(ApprovalRequest.id==approval_id,ApprovalRequest.store_id==user.store_id))
+    was_pending=bool(row and row.status=="PENDING")
+    try:
+        result=decide_approval(db,approval_id,user,approve=False)
+        if was_pending and result.get("status")=="REJECTED": notify_whatsapp_decision(approval_id,False)
+        return result
     except ApprovalError as exc:
         db.rollback(); raise HTTPException(409,detail=str(exc)) from exc
 

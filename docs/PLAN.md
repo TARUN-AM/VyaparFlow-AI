@@ -62,3 +62,16 @@ Updated README, plan, architecture decisions and demo instructions. Added an own
 ## Docker startup follow-up (2026-12-05)
 
 The first live migration exposed a duplicate `user_role` enum creation in revision 0001; the migration was corrected and all revisions then applied successfully to PostgreSQL 16. The first FastAPI runtime request exposed an incompatibility between FastAPI telemetry and OpenTelemetry API 1.46; `opentelemetry-api>=1.44,<1.46` is now constrained. The Compose frontend host port is 3001 because another Docker container owns host port 3000. Frontend/backend Docker ignore files keep local dependencies and build output out of their contexts.
+
+
+## Approved order billing follow-up
+
+After owner execution, approval responses include the completed order and quotation references. The authenticated order-backed bill PDF shows the actual `OrderItem` rows, invoice and order number, store/customer, unit price, line GST, subtotal and total. The owner approval and orders pages provide authenticated PDF downloads; payment status is explicitly shown as not recorded.
+
+## Customer storefront and onboarding follow-up
+
+Owners can create a store account, customize the shop name, add products and receive stock batches. Each store receives a unique public customer shop URL. A customer submits contact details and a cart; the backend calculates the quotation from current store pricing and GST and checks live available stock. The request stays pending until an owner approves it. Customers can follow a private request link, download their quote, and download the order-backed bill after approval. No payment or delivery integration is claimed.
+
+## WhatsApp Cloud API follow-up
+
+Added per-store number routing, signed webhook verification, inbound-message deduplication and logging, reuse of the multilingual order workflow, stock recovery replies, quotation approval creation, and customer/owner WhatsApp notifications. Live delivery requires Meta credentials plus a public HTTPS callback; a customer-side `wa.me` link also supports a manual handoff when the Cloud API is not connected.

@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, require_owner
 from app.db.session import get_db
-from app.models import Category, InventoryBatch, Product, StockMovement, User
+from app.models import AuditLog, Category, InventoryBatch, Product, StockMovement, User
 from app.services.inventory import check_stock, expiring_batches, find_alternatives, inventory_snapshot
 
 router = APIRouter(tags=["inventory"])
@@ -64,6 +64,13 @@ class MovementOut(BaseModel):
     ref_id: str | None
     created_at: str
 
+class StockReceiptIn(BaseModel):
+    product_id: int = Field(gt=0)
+    batch_no: str = Field(min_length=1, max_length=80)
+    quantity: Decimal = Field(gt=0, max_digits=12, decimal_places=3)
+    purchase_date: date
+    expiry_date: date | None = None
+
 @router.get("/products", response_model=list[ProductOut])
 def list_products(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     return db.scalars(select(Product).where(Product.store_id == user.store_id).order_by(Product.name)).all()
@@ -114,6 +121,23 @@ def list_batches(db: Session = Depends(get_db), user: User = Depends(get_current
         .order_by(Product.name, InventoryBatch.expiry_date, InventoryBatch.purchase_date)
     ).all()
     return [{**batch.__dict__, "product_name": name} for batch, name in rows]
+
+@router.post("/inventory/receipts", status_code=status.HTTP_201_CREATED)
+def receive_stock(payload: StockReceiptIn, db: Session = Depends(get_db), user: User = Depends(require_owner)):
+    product = db.scalar(select(Product).where(Product.id == payload.product_id, Product.store_id == user.store_id))
+    if product is None:
+        raise HTTPException(status_code=404, detail="Product not found")
+    if payload.expiry_date is not None and payload.expiry_date < payload.purchase_date:
+        raise HTTPException(status_code=422, detail="Expiry date cannot be before purchase date")
+    if db.scalar(select(InventoryBatch.id).where(InventoryBatch.product_id == product.id, InventoryBatch.batch_no == payload.batch_no)) is not None:
+        raise HTTPException(status_code=409, detail="That batch number already exists for this product")
+    batch = InventoryBatch(product_id=product.id, batch_no=payload.batch_no, qty=payload.quantity, purchase_date=payload.purchase_date, expiry_date=payload.expiry_date)
+    db.add(batch)
+    db.flush()
+    db.add(StockMovement(product_id=product.id, delta=payload.quantity, reason="stock_received", ref_type="batch", ref_id=payload.batch_no))
+    db.add(AuditLog(store_id=user.store_id, actor_id=user.id, action="stock_received", entity_type="inventory_batch", entity_id=str(batch.id), details={"product_id": product.id, "quantity": str(payload.quantity), "batch_no": payload.batch_no}))
+    db.flush()
+    return {"id": batch.id, "product_id": product.id, "product_name": product.name, "batch_no": batch.batch_no, "quantity": str(batch.qty)}
 
 @router.get("/inventory/low-stock", response_model=list[InventoryItemOut])
 def low_stock(db: Session = Depends(get_db), user: User = Depends(get_current_user)):

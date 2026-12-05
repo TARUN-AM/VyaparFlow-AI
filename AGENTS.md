@@ -29,7 +29,7 @@
 - Money uses integer paise. Stock quantities use fixed precision decimals.
 - The orchestrator is deterministic Python state machine code. LLM providers implement a narrow structured-output interface and never access persistence directly.
 - API routes are versioned below `/api/v1`; authentication and role checks belong at the API boundary.
-- Inventory reads are store-scoped; direct stock mutations require a later owner-approved workflow. Product setup/edit is owner-only.
+- Inventory reads are store-scoped; product setup/edit and stock receipts are owner-only. Customer shop orders create quotations and stay pending until owner approval; only approval execution deducts stock.
 - Keep business calculations in pure Python services so they can be tested without an LLM.
 - See `docs/DECISIONS.md` for the current decision log and `docs/PLAN.md` for delivery phases.
 

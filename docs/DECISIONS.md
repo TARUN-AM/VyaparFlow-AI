@@ -48,3 +48,8 @@ The Settings torture test creates a temporary SQLite schema and synthetic owner/
 ## 2026-12-05 ? Local Docker port and telemetry compatibility
 
 Keep the existing unrelated service bound to host port 3000 untouched and expose VyaparFlow frontend at host port 3001. Constrain OpenTelemetry API below 1.46 because FastAPI 0.165 calls the prior positional logger signature; otherwise each ASGI request raises a TypeError. Add Docker ignore rules so host `node_modules` and `.next` artifacts are excluded from the build context.
+
+
+## 2026-12-05 ? Issued bill source of truth
+
+Quotation PDFs describe the proposal. Once approval execution creates the order, a separate bill PDF is generated from persisted order and order-item rows, scoped to the authenticated store. It is not marked paid because no payment record exists. Both downloads use bearer-authenticated fetches in the frontend instead of exposing credentials in URLs.
