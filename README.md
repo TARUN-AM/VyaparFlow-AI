@@ -7,6 +7,49 @@ Agentic operations copilot for Indian kirana stores. **Understand. Validate. Sug
 - Docker Desktop with Compose
 - Python 3.11+ and Node.js 20+ for running services outside Docker
 
+## Architecture
+
+VyaparFlow is a browser-based application with a Next.js frontend, a FastAPI backend, and PostgreSQL as the system of record. The frontend calls the versioned REST API at `/api/v1`; assistant runs also stream their saved progress to the browser using Server-Sent Events (SSE).
+
+```mermaid
+flowchart LR
+    Customer["Customer browser<br/>Shop and order tracking"] --> Web["Next.js frontend<br/>React, TypeScript, Tailwind"]
+    Owner["Shop owner browser<br/>Dashboard and approvals"] --> Web
+    Web -->|JSON REST + SSE| API["FastAPI backend<br/>Pydantic validation and JWT roles"]
+
+    API --> Order[Order orchestrator]
+    Order --> LLM["Structured LLM adapter<br/>Gemini, OpenAI, Anthropic"]
+    Order --> Offline["Offline deterministic parser<br/>used when no provider is configured"]
+    Order --> Match[Product matching service]
+    Match --> Inventory[Inventory and FEFO service]
+    API --> Approval[Quotation and approval service]
+    Approval -->|revalidate stock, commit order and audit atomically| DB[(PostgreSQL)]
+    Inventory <--> DB
+    API --> PDF[ReportLab quotation and bill PDFs]
+
+    Scheduler["APScheduler watcher<br/>every 60 seconds"] --> Watcher[Low-stock and expiry suggestions]
+    Watcher --> DB
+    Meta["Meta WhatsApp Cloud API<br/>optional integration"] <-->|verified webhook and messages| API
+```
+
+### Main components
+
+- **Frontend:** Next.js App Router with React and TypeScript. It provides the public landing page and customer shop, plus authenticated owner views for inventory, assistant runs, approvals, orders, agents, analytics, finance, and settings.
+- **API:** FastAPI validates requests and enforces authentication and owner/staff access. SQLAlchemy handles database access; Alembic manages schema migrations.
+- **Language understanding:** The order orchestrator uses a configured Gemini, OpenAI, or Anthropic adapter to extract structured order details. If no provider key is available, the app uses its labelled offline parser. Neither parser nor language model can directly change inventory or approve an order.
+- **Business services:** Product matching, stock availability, FEFO batch handling, pricing, GST, and approval execution are deterministic backend services. PostgreSQL stores products, batches, quotes, approvals, orders, movements, and audit records.
+- **Approval boundary:** A customer request produces a quotation and a pending owner approval. Approval rechecks stock and commits the order, inventory movements, and audit record in one database transaction. Repeated approvals are idempotent.
+- **Background watcher:** APScheduler checks for low stock and near-expiry batches every 60 seconds. It can prepare purchase-order drafts for owner review; it does not contact suppliers.
+- **Documents and messaging:** ReportLab generates quotation and bill PDFs. WhatsApp Cloud API support is optional and requires Meta credentials plus a publicly reachable HTTPS webhook. Without that setup, the customer shop provides a prefilled manual WhatsApp handoff only.
+
+### Order lifecycle
+
+1. A customer submits a structured cart in the shop, or a customer message enters through the assistant (or configured WhatsApp webhook).
+2. For free-text messages, the order orchestrator extracts products and quantities. Product matching and inventory services validate the request against the current catalogue and stock.
+3. VyaparFlow prepares a quotation and presents any shortage recovery choices. No order is executed at this stage.
+4. The owner reviews the quotation and approves or rejects it.
+5. On approval, the backend revalidates available stock, creates the order, records inventory movements and the audit entry, and exposes the bill PDF and tracking status.
+
 ## Start with Docker
 
 1. Copy `backend/.env.example` to `backend/.env` and set a unique `JWT_SECRET` with at least 32 characters. Configure `LLM_PROVIDER` and its backend API key if you want hosted extraction; without a key the product uses the visibly labelled offline parser.
